@@ -109,8 +109,8 @@ flowchart LR
 ### Step 1: clone
 
 ```bash
-git clone https://github.com/VishwajeetSinghParihar750/gpt2LiveStream.git
-cd gpt2LiveStream
+git clone https://github.com/dograhimanshu/gpt_inference
+cd gpt_inference
 ```
 
 ### Step 2: export the weights (one time)
