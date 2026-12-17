@@ -1,6 +1,6 @@
-# gpt2
+# InferenceGPT
 
-**GPT-2 (124M) inference written from scratch in C++20.** No PyTorch, no ONNX, no BLAS. Every part of the model is hand-written: the tokenizer, layer norm, multi-head causal attention, the MLP with GELU, the tied LM head and top-k sampling. Text streams to your terminal token by token as it is generated.
+**GPT-2 (124M) inference written from scratch in C++20**, in the `gpt_inference` repo. No PyTorch, no ONNX, no BLAS. Every part of the model is hand-written: the tokenizer, layer norm, multi-head causal attention, the MLP with GELU, the tied LM head and top-k sampling. Text streams to your terminal token by token as it is generated.
 
 It is a learning project: the whole model lives in one readable file (`inference/main.cc`), so you can follow a prompt all the way from raw text to the next predicted word.
 
@@ -64,9 +64,10 @@ flowchart TD
 ## 2. Repository layout
 
 ```
-gpt2LiveStream/
+gpt_inference/
 ├── inference/
 │   ├── main.cc               # the whole model: tokenizer, transformer, sampling, REPL
+│   ├── Makefile              # make run from this directory
 │   └── include/json.hpp      # nlohmann/json (single-header JSON parser)
 ├── modelLoader/
 │   ├── main.py               # exports HF GPT-2 weights + tokenizer to ../weights
@@ -76,6 +77,7 @@ gpt2LiveStream/
 ├── weights/
 │   ├── tokenizer/            # tokenizer.json + tokenizer_config.json (tracked in git)
 │   └── *.txt                 # parameter dumps (generated, ~1.4 GB, git-ignored)
+├── Makefile                  # make run: compile and start the prompt
 ├── .clangd                   # editor config: C++20, include path, warnings
 └── .gitignore
 ```
@@ -92,7 +94,7 @@ gpt2LiveStream/
 
 | Needed for | Requirement |
 |---|---|
-| Building and running | `g++` with C++20 support (GCC 10 or newer; `std::span` needs GCC 10+) |
+| Building and running | `make`, and `g++` with C++20 support (GCC 10 or newer; `std::span` needs GCC 10+) |
 | Exporting weights (once) | Python 3.12, plus `torch` and `transformers` |
 | Disk space | About 1.4 GB for the weight text files, plus the downloaded model cache |
 | Internet | Needed once to download `gpt2` from Hugging Face |
@@ -103,7 +105,7 @@ gpt2LiveStream/
 
 ```mermaid
 flowchart LR
-    S1["1. Clone"] --> S2["2. Export weights<br/>(Python, once)"] --> S3["3. Compile<br/>(g++)"] --> S4["4. Run ./gpt2<br/>from inference/"]
+    S1["1. Clone"] --> S2["2. Export weights<br/>(Python, once)"] --> S3["3. make run"]
 ```
 
 ### Step 1: clone
@@ -137,20 +139,15 @@ python main.py
 
 It prints every parameter name and shape as it writes it, and you end up with files such as `weights/transformer.wte.weight.txt` and `weights/transformer.h.0.attn.c_attn.weight.txt`, plus `weights/tokenizer/`.
 
-### Step 3: compile
+### Step 3: run
+
+`make run` works from the repo root or from `inference/`. Either way it compiles the program and opens the prompt.
 
 ```bash
-cd ../inference
-g++ -std=c++20 -O3 -o gpt2 main.cc
+make run
 ```
 
-### Step 4: run
-
-Run it **from the `inference/` folder**. The program loads files through relative paths like `../weights/...`, so running it from anywhere else fails with `failed to open ...`.
-
-```bash
-./gpt2
-```
+`make build` compiles without starting it. `make clean` removes the binary.
 
 ---
 
@@ -175,6 +172,17 @@ prompt (empty to quit):
 - **num tokens:** how many new tokens to generate (must be a positive number).
 - Generation stops early if the model emits `<|endoftext|>` or the sequence reaches 1024 tokens.
 - Sampling is random, so the same prompt gives different output each run.
+
+### Try a short prompt
+
+After `make run` prints `weights loaded.`, type a sentence and a small token count:
+
+```text
+prompt (empty to quit): The meaning of life is
+num tokens: 20
+```
+
+Generated text follows the prompt, then the prompt comes back. Press Enter on an empty line to quit. The first start is slow because the program reads about 1.4 GB of text weights. A count of 10–20 tokens is enough to confirm it works. The wording changes between runs.
 
 Loading messages go to `stderr` and the generated text goes to `stdout`.
 
@@ -392,7 +400,7 @@ No benchmark numbers are given here because none were measured for this README.
 
 | Symptom | Likely cause and fix |
 |---|---|
-| `failed to open ../weights/transformer.wte.weight.txt` | Weights not exported yet, or you are not running from `inference/`. Run the export step, then `cd inference && ./gpt2`. |
+| `failed to open ../weights/transformer.wte.weight.txt` | Weights not exported yet, or the binary was started outside `inference/`. Run the export step, then `make run` from the repo root. |
 | `failed to open tokenizer.json` | Same two causes. The tokenizer is tracked in git under `weights/tokenizer/`, so check that the folder exists and that you are in `inference/`. |
 | Compile errors about `std::span` or `<span>` | Compiler is too old. Use GCC 10+ (GCC 11+ recommended) with `-std=c++20`. |
 | `ModuleNotFoundError: transformers` or `torch` | Python dependencies are not installed in the active environment. Activate your venv, or use `uv sync`. |

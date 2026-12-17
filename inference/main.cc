@@ -23,7 +23,7 @@ constexpr int HEAD_DIM = EMBEDDING_DIMENSION / NUM_HEADS;
 constexpr int VOCAB_SIZE = 50257;
 constexpr int CONTEXT_LENGTH = 1024;
 
-using tensor = std::vector<float>;
+using tensor = std::vector<float>; 
 
 struct TransformerInput {
   tensor qWeights, kWeights, vWeights;
